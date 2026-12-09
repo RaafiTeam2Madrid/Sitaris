@@ -86,7 +86,7 @@ export default function RegisterPage() {
       <div className="max-w-md w-full bg-white rounded-2xl shadow-xl p-8">
         <div className="flex flex-col items-center text-center mb-6">
           <img
-            src="/logo-anri.png"
+            src="/logo-anri.jpg"
             alt="Logo ANRI"
             className="h-14 w-auto object-contain mix-blend-multiply mb-2"
           />
