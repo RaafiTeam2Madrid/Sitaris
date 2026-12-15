@@ -218,7 +218,7 @@ export default function RegisterPage() {
             href="/"
             className="inline-block text-xs font-medium text-slate-400 hover:text-slate-600"
           >
-            ← Kembali ke Formulir Tamu
+             Kembali ke Formulir Tamu
           </Link>
         </div>
       </div>

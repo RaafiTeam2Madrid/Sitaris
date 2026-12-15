@@ -850,7 +850,8 @@ export default function DashboardPage() {
                 <p className="mt-4 pt-3 border-t border-gray-50 text-xs text-amber-600 font-semibold flex items-center justify-between">
                   <span>Status mepet / tanpa surat</span>
                   <span className="transition-transform duration-200 group-hover:translate-x-1">
-                    →
+                    
+                    
                   </span>
                 </p>
               </Link>

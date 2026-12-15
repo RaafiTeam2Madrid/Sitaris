@@ -346,7 +346,7 @@ export default function DaftarKunjunganPage() {
                             href={`/dashboard/kunjungan/${item.id}`}
                             className="inline-flex items-center justify-center bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2 rounded-lg font-bold text-xs transition-all active:scale-95 shadow-xs"
                           >
-                            Buka Sesi →
+                            Buka Sesi 
                           </Link>
                         </td>
                       </tr>

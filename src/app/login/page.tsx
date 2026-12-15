@@ -138,9 +138,6 @@ export default function LoginPage() {
             href="/"
             className="group w-full flex items-center justify-center gap-2 bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-blue-600 font-semibold text-sm py-3 px-4 rounded-lg border border-slate-200 transition-all duration-200 active:scale-95"
           >
-            <span className="transform transition-transform duration-200 group-hover:-translate-x-1">
-              ←
-            </span>
             Kembali ke Formulir Tamu
           </Link>
         </div>
