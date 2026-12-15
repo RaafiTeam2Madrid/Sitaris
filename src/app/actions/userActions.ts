@@ -1,5 +1,6 @@
 'use server';
 
+import crypto from 'crypto';
 import { createClient } from '@supabase/supabase-js';
 
 function getSupabaseAdmin() {
@@ -18,6 +19,20 @@ function getSupabaseAdmin() {
       persistSession: false,
     },
   });
+}
+
+function signResetToken(reqId: string, userId: string, updatedAt: string) {
+  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY || 'sitaris-reset-secret';
+  return crypto
+    .createHmac('sha256', secret)
+    .update(`${reqId}:${userId}:${updatedAt}`)
+    .digest('hex');
+}
+
+function verifyResetSignature(reqId: string, userId: string, updatedAt: string, sig: string) {
+  const expected = signResetToken(reqId, userId, updatedAt);
+  if (expected.length !== sig.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(expected, 'utf8'), Buffer.from(sig, 'utf8'));
 }
 
 export async function registerUserAction(payload: {
@@ -160,7 +175,6 @@ export async function requestPasswordResetAction(email: string) {
       return { success: false, error: 'Masukkan alamat email yang terdaftar.' };
     }
 
-    // Cek apakah email ada di tabel profiles
     const { data: profile, error: profileErr } = await supabaseAdmin
       .from('profiles')
       .select('id, email, nama_lengkap, status_akun')
@@ -188,7 +202,6 @@ export async function requestPasswordResetAction(email: string) {
       };
     }
 
-    // Cek apakah sudah ada pengajuan PENDING yang belum diproses
     const { data: existingReq } = await supabaseAdmin
       .from('password_reset_requests')
       .select('id')
@@ -261,55 +274,133 @@ export async function approvePasswordResetAction(requestId: string, baseUrl: str
   try {
     const supabaseAdmin = getSupabaseAdmin();
 
-    const { data: reqRow, error: reqErr } = await supabaseAdmin
-      .from('password_reset_requests')
-      .select('*, profiles(nama_lengkap, no_wa)')
-      .eq('id', requestId)
-      .single();
-
-    if (reqErr || !reqRow) {
-      return { success: false, error: 'Data pengajuan tidak ditemukan.' };
-    }
-
-    // Generate token recovery sekali pakai tanpa mengirim email otomatis
-    const { data: linkData, error: linkErr } = await supabaseAdmin.auth.admin.generateLink({
-      type: 'recovery',
-      email: reqRow.email,
-    });
-
-    if (linkErr || !linkData?.properties?.hashed_token) {
-      return {
-        success: false,
-        error: 'Gagal membuat tautan reset: ' + (linkErr?.message || 'Token tidak tersedia'),
-      };
-    }
-
-    await supabaseAdmin
+    const { data: updatedRow, error: updateErr } = await supabaseAdmin
       .from('password_reset_requests')
       .update({
         status: 'APPROVED',
         updated_at: new Date().toISOString(),
       })
-      .eq('id', requestId);
+      .eq('id', requestId)
+      .select('id, user_id, email, updated_at, profiles(nama_lengkap, no_wa)')
+      .single();
 
+    if (updateErr || !updatedRow) {
+      return {
+        success: false,
+        error: 'Data pengajuan tidak ditemukan: ' + (updateErr?.message || ''),
+      };
+    }
+
+    const sig = signResetToken(updatedRow.id, updatedRow.user_id, updatedRow.updated_at);
     const cleanOrigin = baseUrl.replace(/\/$/, '');
-    const resetLink = `${cleanOrigin}/reset-password?token_hash=${encodeURIComponent(
-      linkData.properties.hashed_token
-    )}&req_id=${encodeURIComponent(requestId)}`;
+    const resetLink = `${cleanOrigin}/reset-password?req_id=${encodeURIComponent(
+      updatedRow.id
+    )}&sig=${encodeURIComponent(sig)}`;
 
-    const profile = Array.isArray(reqRow.profiles) ? reqRow.profiles[0] : reqRow.profiles;
+    const profile = Array.isArray(updatedRow.profiles)
+      ? updatedRow.profiles[0]
+      : updatedRow.profiles;
 
     return {
       success: true,
       resetLink,
-      email: reqRow.email,
-      nama_lengkap: profile?.nama_lengkap || reqRow.email,
+      email: updatedRow.email,
+      nama_lengkap: profile?.nama_lengkap || updatedRow.email,
       no_wa: profile?.no_wa || null,
     };
   } catch (err: any) {
     return {
       success: false,
       error: err.message || 'Gagal menyetujui reset password.',
+    };
+  }
+}
+
+export async function submitNewPasswordAction(reqId: string, sig: string, newPassword: string) {
+  try {
+    if (!reqId || !sig) {
+      return { success: false, error: 'Tautan reset password tidak valid atau tidak lengkap.' };
+    }
+
+    if (!newPassword || newPassword.length < 6) {
+      return { success: false, error: 'Password baru minimal harus 6 karakter.' };
+    }
+
+    const supabaseAdmin = getSupabaseAdmin();
+
+    const { data: reqRow, error: reqErr } = await supabaseAdmin
+      .from('password_reset_requests')
+      .select('id, user_id, email, status, updated_at')
+      .eq('id', reqId)
+      .single();
+
+    if (reqErr || !reqRow) {
+      return { success: false, error: 'Data pengajuan reset password tidak ditemukan.' };
+    }
+
+    if (reqRow.status === 'COMPLETED') {
+      return {
+        success: false,
+        error: 'Tautan reset ini sudah pernah digunakan. Silakan ajukan reset baru ke Admin.',
+      };
+    }
+
+    if (reqRow.status === 'REJECTED') {
+      return {
+        success: false,
+        error: 'Pengajuan reset password ini telah ditolak oleh Admin.',
+      };
+    }
+
+    if (reqRow.status !== 'APPROVED') {
+      return {
+        success: false,
+        error: 'Pengajuan reset password ini belum disetujui oleh Admin.',
+      };
+    }
+
+    const isValidSig = verifyResetSignature(reqRow.id, reqRow.user_id, reqRow.updated_at, sig);
+    if (!isValidSig) {
+      return {
+        success: false,
+        error:
+          'Tautan reset tidak valid atau sudah digantikan oleh tautan terbaru dari Admin.',
+      };
+    }
+
+    const ageMs = Date.now() - new Date(reqRow.updated_at).getTime();
+    if (ageMs > 24 * 60 * 60 * 1000) {
+      return {
+        success: false,
+        error: 'Tautan reset sudah kedaluwarsa (lebih dari 24 jam). Silakan ajukan ulang ke Admin.',
+      };
+    }
+
+    const { error: authUpdateErr } = await supabaseAdmin.auth.admin.updateUserById(
+      reqRow.user_id,
+      { password: newPassword }
+    );
+
+    if (authUpdateErr) {
+      return {
+        success: false,
+        error: 'Gagal memperbarui password: ' + authUpdateErr.message,
+      };
+    }
+
+    await supabaseAdmin
+      .from('password_reset_requests')
+      .update({
+        status: 'COMPLETED',
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', reqRow.id);
+
+    return { success: true };
+  } catch (err: any) {
+    return {
+      success: false,
+      error: err.message || 'Terjadi kesalahan server saat menyimpan password baru.',
     };
   }
 }
@@ -332,23 +423,5 @@ export async function rejectPasswordResetAction(requestId: string) {
     return { success: true };
   } catch (err: any) {
     return { success: false, error: err.message || 'Gagal menolak pengajuan.' };
-  }
-}
-
-export async function completePasswordResetAction(requestId: string) {
-  try {
-    if (!requestId) return { success: true };
-    const supabaseAdmin = getSupabaseAdmin();
-    await supabaseAdmin
-      .from('password_reset_requests')
-      .update({
-        status: 'COMPLETED',
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', requestId);
-
-    return { success: true };
-  } catch {
-    return { success: false };
   }
 }

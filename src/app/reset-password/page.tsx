@@ -4,13 +4,13 @@ import React, { useState, Suspense } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { completePasswordResetAction } from '@/app/actions/userActions';
+import { submitNewPasswordAction } from '@/app/actions/userActions';
 
 function ResetPasswordForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const tokenHash = searchParams.get('token_hash') || '';
   const reqId = searchParams.get('req_id') || '';
+  const sig = searchParams.get('sig') || '';
 
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -23,8 +23,8 @@ function ResetPasswordForm() {
     e.preventDefault();
     setErrorMsg('');
 
-    if (!tokenHash) {
-      setErrorMsg('Tautan reset tidak valid atau token tidak ditemukan. Ajukan ulang ke Admin.');
+    if (!reqId || !sig) {
+      setErrorMsg('Tautan reset tidak valid atau parameter tidak lengkap. Ajukan ulang ke Admin.');
       return;
     }
 
@@ -40,33 +40,14 @@ function ResetPasswordForm() {
 
     setIsSubmitting(true);
 
-    // 1. Verifikasi token recovery sekali pakai saat user menekan Simpan
-    const { error: verifyErr } = await supabase.auth.verifyOtp({
-      token_hash: tokenHash,
-      type: 'recovery',
-    });
+    const res = await submitNewPasswordAction(reqId, sig, newPassword);
 
-    if (verifyErr) {
+    if (!res.success) {
       setIsSubmitting(false);
-      setErrorMsg(
-        'Tautan reset sudah kedaluwarsa atau pernah digunakan. Silakan ajukan reset password baru ke Admin.'
-      );
+      setErrorMsg(res.error || 'Gagal menyimpan password baru.');
       return;
     }
 
-    // 2. Simpan password baru milik user
-    const { error: updateErr } = await supabase.auth.updateUser({
-      password: newPassword,
-    });
-
-    if (updateErr) {
-      setIsSubmitting(false);
-      setErrorMsg('Gagal memperbarui password: ' + updateErr.message);
-      return;
-    }
-
-    // 3. Tandai tiket reset password sebagai COMPLETED & keluar sesi sementara
-    await completePasswordResetAction(reqId);
     await supabase.auth.signOut();
 
     setIsSubmitting(false);
@@ -77,7 +58,7 @@ function ResetPasswordForm() {
     }, 1800);
   };
 
-  if (!tokenHash) {
+  if (!reqId || !sig) {
     return (
       <div className="text-center space-y-4">
         <div className="bg-rose-50 border border-rose-200 text-rose-700 p-4 rounded-xl text-xs font-semibold">
