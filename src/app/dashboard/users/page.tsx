@@ -9,6 +9,9 @@ import {
   getAllUsersAction,
   updateUserProfileAction,
   deleteUserAccountAction,
+  getPasswordResetRequestsAction,
+  approvePasswordResetAction,
+  rejectPasswordResetAction,
 } from '@/app/actions/userActions';
 
 // Kompresi foto profil otomatis sebelum upload
@@ -74,9 +77,23 @@ function getInitials(nameOrEmail: string) {
     .slice(0, 2);
 }
 
+function formatWaNumber(rawPhone?: string | null) {
+  if (!rawPhone) return null;
+  const digits = rawPhone.replace(/\D/g, '');
+  if (!digits) return null;
+  if (digits.startsWith('0')) return '62' + digits.slice(1);
+  if (digits.startsWith('8')) return '62' + digits;
+  return digits;
+}
+
 export default function ManajemenUsersPage() {
   const router = useRouter();
   const [users, setUsers] = useState<any[]>([]);
+  const [resetRequests, setResetRequests] = useState<any[]>([]);
+  const [generatedLinks, setGeneratedLinks] = useState<Record<string, string>>({});
+  const [processingResetId, setProcessingResetId] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
   const [loading, setLoading] = useState(true);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED'>('ALL');
@@ -92,14 +109,23 @@ export default function ManajemenUsersPage() {
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
 
-  const loadUsers = async () => {
+  const loadData = async () => {
     setLoading(true);
-    const res = await getAllUsersAction();
-    if (res.success) {
-      setUsers(res.data);
+    const [usersRes, resetRes] = await Promise.all([
+      getAllUsersAction(),
+      getPasswordResetRequestsAction(),
+    ]);
+
+    if (usersRes.success) {
+      setUsers(usersRes.data);
     } else {
-      alert('Gagal memuat data pengguna: ' + res.error);
+      alert('Gagal memuat data pengguna: ' + usersRes.error);
     }
+
+    if (resetRes.success) {
+      setResetRequests(resetRes.data);
+    }
+
     setLoading(false);
   };
 
@@ -127,7 +153,7 @@ export default function ManajemenUsersPage() {
         return;
       }
 
-      await loadUsers();
+      await loadData();
     };
 
     checkAdminAndLoad();
@@ -146,7 +172,7 @@ export default function ManajemenUsersPage() {
     });
 
     if (res.success) {
-      await loadUsers();
+      await loadData();
     } else {
       alert('Gagal menyetujui akun: ' + res.error);
     }
@@ -159,9 +185,47 @@ export default function ManajemenUsersPage() {
     });
 
     if (res.success) {
-      await loadUsers();
+      await loadData();
     } else {
       alert('Gagal menolak akun: ' + res.error);
+    }
+  };
+
+  // Handler Approval & Penolakan Reset Password
+  const handleApproveReset = async (reqId: string) => {
+    setProcessingResetId(reqId);
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    const res = await approvePasswordResetAction(reqId, origin);
+    setProcessingResetId(null);
+
+    if (res.success && res.resetLink) {
+      setGeneratedLinks((prev) => ({ ...prev, [reqId]: res.resetLink! }));
+      await loadData();
+    } else {
+      alert('Gagal menyetujui reset password: ' + res.error);
+    }
+  };
+
+  const handleRejectReset = async (reqId: string) => {
+    if (!confirm('Tolak pengajuan reset password ini?')) return;
+    setProcessingResetId(reqId);
+    const res = await rejectPasswordResetAction(reqId);
+    setProcessingResetId(null);
+
+    if (res.success) {
+      await loadData();
+    } else {
+      alert('Gagal menolak pengajuan: ' + res.error);
+    }
+  };
+
+  const handleCopyResetLink = async (reqId: string, link: string) => {
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopiedId(reqId);
+      setTimeout(() => setCopiedId(null), 2000);
+    } catch {
+      alert('Silakan salin tautan secara manual dari kotak link.');
     }
   };
 
@@ -213,7 +277,7 @@ export default function ManajemenUsersPage() {
 
     if (res.success) {
       setEditingUser(null);
-      await loadUsers();
+      await loadData();
     } else {
       alert('Gagal menyimpan perubahan: ' + res.error);
     }
@@ -232,7 +296,7 @@ export default function ManajemenUsersPage() {
 
     const res = await deleteUserAccountAction(user.id);
     if (res.success) {
-      await loadUsers();
+      await loadData();
     } else {
       alert('Gagal menghapus akun: ' + res.error);
     }
@@ -242,6 +306,13 @@ export default function ManajemenUsersPage() {
     () => users.filter((u) => u.status_akun === 'PENDING').length,
     [users]
   );
+
+  const pendingResetCount = useMemo(
+    () => resetRequests.filter((r) => r.status === 'PENDING').length,
+    [resetRequests]
+  );
+
+  const totalBadgeCount = pendingCount + pendingResetCount;
 
   const filteredUsers = useMemo(() => {
     return users.filter((u) => {
@@ -291,9 +362,9 @@ export default function ManajemenUsersPage() {
             <span className="flex items-center gap-3">
               <span>🛡️</span> Manajemen User
             </span>
-            {pendingCount > 0 && (
+            {totalBadgeCount > 0 && (
               <span className="bg-amber-500 text-slate-900 text-xs font-extrabold px-2 py-0.5 rounded-full">
-                {pendingCount}
+                {totalBadgeCount}
               </span>
             )}
           </Link>
@@ -327,6 +398,117 @@ export default function ManajemenUsersPage() {
             Kelola foto profil anggota, hak akses (Admin, Pimpinan, User), dan pantau jadwal ketersediaan tim
           </p>
         </div>
+
+        {/* Antrean Approval Reset Password */}
+        {resetRequests.length > 0 && (
+          <div className="bg-blue-50/90 border border-blue-200 rounded-2xl p-6 shadow-sm">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-base font-bold text-blue-950 flex items-center gap-2">
+                <span>🔐</span> Permintaan Reset Password ({resetRequests.length} Pengajuan)
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {resetRequests.map((req) => {
+                const prof = req.profile || {};
+                const namaUser = prof.nama_lengkap || req.email;
+                const waFormatted = formatWaNumber(prof.no_wa);
+                const generatedLink = generatedLinks[req.id];
+                const waText = generatedLink
+                  ? `Halo ${namaUser}, pengajuan reset password akun Sitaris ANRI Anda telah disetujui Admin.\n\nSilakan buka tautan sekali pakai berikut untuk membuat password baru:\n${generatedLink}`
+                  : '';
+
+                return (
+                  <div
+                    key={req.id}
+                    className="bg-white rounded-xl p-4 border border-blue-200 shadow-xs flex flex-col justify-between gap-3"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <p className="font-bold text-slate-800 text-sm truncate">{namaUser}</p>
+                          <span
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
+                              req.status === 'PENDING'
+                                ? 'bg-amber-100 text-amber-800'
+                                : 'bg-emerald-100 text-emerald-800'
+                            }`}
+                          >
+                            {req.status === 'PENDING' ? 'Menunggu' : 'Disetujui'}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-500 truncate mt-0.5">{req.email}</p>
+                        <p className="text-xs text-slate-500 mt-1">
+                          {prof.jabatan || 'Tim ANRI'} •{' '}
+                          {prof.no_wa ? `WA: ${prof.no_wa}` : 'No. WA belum diisi'}
+                        </p>
+                      </div>
+                    </div>
+
+                    {generatedLink ? (
+                      <div className="bg-emerald-50/70 border border-emerald-200 rounded-lg p-3 space-y-2">
+                        <p className="text-[11px] font-bold text-emerald-900">
+                          ✅ Tautan reset sekali pakai siap dikirim:
+                        </p>
+                        <input
+                          type="text"
+                          readOnly
+                          value={generatedLink}
+                          onClick={(e) => (e.target as HTMLInputElement).select()}
+                          className="w-full text-[11px] bg-white border border-emerald-300 rounded-md px-2.5 py-1.5 text-slate-700 font-mono"
+                        />
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => handleCopyResetLink(req.id, generatedLink)}
+                            className="bg-slate-800 hover:bg-slate-900 text-white px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer"
+                          >
+                            {copiedId === req.id ? '✓ Tersalin' : '📋 Salin Link'}
+                          </button>
+
+                          {waFormatted && (
+                            <a
+                              href={`https://wa.me/${waFormatted}?text=${encodeURIComponent(waText)}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1"
+                            >
+                              📱 Kirim via WhatsApp
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="pt-2 border-t border-gray-100 flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={processingResetId === req.id}
+                          onClick={() => handleApproveReset(req.id)}
+                          className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all active:scale-95 cursor-pointer"
+                        >
+                          {processingResetId === req.id
+                            ? 'Membuat Link...'
+                            : req.status === 'APPROVED'
+                            ? '🔄 Buat Ulang Link Reset'
+                            : '✅ Setujui & Buat Link Reset'}
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={processingResetId === req.id}
+                          onClick={() => handleRejectReset(req.id)}
+                          className="bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 px-3 py-1.5 rounded-lg text-xs font-bold transition-all active:scale-95 cursor-pointer"
+                        >
+                          Tolak
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* Antrean Approval Pendaftaran Baru */}
         {pendingCount > 0 && (
