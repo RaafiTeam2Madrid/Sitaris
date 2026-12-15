@@ -1,39 +1,63 @@
-"use client";
+'use client';
 
-import React, { useEffect, useState } from "react";
-import { supabase } from "@/lib/supabase";
-import { useRouter } from "next/navigation";
+import React, { useEffect, useState } from 'react';
+import { supabase } from '@/lib/supabase';
+import { useRouter } from 'next/navigation';
+import Sidebar from '@/components/Sidebar';
 
 export default function MasterDataPage() {
   const router = useRouter();
 
-  // State untuk menyimpan data
+  const [loading, setLoading] = useState(true);
   const [instansiList, setInstansiList] = useState<any[]>([]);
   const [topikList, setTopikList] = useState<any[]>([]);
 
-  // State untuk input form tambah data
-  const [newInstansi, setNewInstansi] = useState("");
-  const [newTopik, setNewTopik] = useState("");
+  const [newInstansi, setNewInstansi] = useState('');
+  const [newTopik, setNewTopik] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Ambil data saat halaman dimuat
   const fetchData = async () => {
     const { data: dataInstansi } = await supabase
-      .from("instansi")
-      .select("*")
-      .order("nama");
+      .from('instansi')
+      .select('*')
+      .order('nama');
     if (dataInstansi) setInstansiList(dataInstansi);
 
     const { data: dataTopik } = await supabase
-      .from("topik")
-      .select("*")
-      .order("nama");
+      .from('topik')
+      .select('*')
+      .order('nama');
     if (dataTopik) setTopikList(dataTopik);
   };
 
   useEffect(() => {
-    fetchData();
-  }, []);
+    const initPage = async () => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (!user) {
+        router.push('/login');
+        return;
+      }
+
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', user.id)
+        .single();
+
+      if (profile?.role !== 'ADMIN') {
+        router.push('/dashboard');
+        return;
+      }
+
+      await fetchData();
+      setLoading(false);
+    };
+
+    initPage();
+  }, [router]);
 
   // --- FUNGSI TAMBAH DATA ---
   const handleAddInstansi = async (e: React.FormEvent) => {
@@ -42,13 +66,14 @@ export default function MasterDataPage() {
     setIsSubmitting(true);
 
     const { error } = await supabase
-      .from("instansi")
-      .insert([{ nama: newInstansi }]);
+      .from('instansi')
+      .insert([{ nama: newInstansi.trim() }]);
     setIsSubmitting(false);
 
-    if (error) alert("Gagal menambah instansi: " + error.message);
-    else {
-      setNewInstansi("");
+    if (error) {
+      alert('Gagal menambah instansi: ' + error.message);
+    } else {
+      setNewInstansi('');
       fetchData();
     }
   };
@@ -58,12 +83,15 @@ export default function MasterDataPage() {
     if (!newTopik.trim()) return;
     setIsSubmitting(true);
 
-    const { error } = await supabase.from("topik").insert([{ nama: newTopik }]);
+    const { error } = await supabase
+      .from('topik')
+      .insert([{ nama: newTopik.trim() }]);
     setIsSubmitting(false);
 
-    if (error) alert("Gagal menambah topik: " + error.message);
-    else {
-      setNewTopik("");
+    if (error) {
+      alert('Gagal menambah topik: ' + error.message);
+    } else {
+      setNewTopik('');
       fetchData();
     }
   };
@@ -71,181 +99,166 @@ export default function MasterDataPage() {
   // --- FUNGSI HAPUS DATA ---
   const handleDeleteInstansi = async (id: string, nama: string) => {
     if (!confirm(`Yakin ingin menghapus instansi "${nama}"?`)) return;
-    const { error } = await supabase.from("instansi").delete().eq("id", id);
-    if (error)
-      alert(
-        "Gagal menghapus (mungkin instansi ini sedang dipakai di data kunjungan)",
-      );
-    else fetchData();
+    const { error } = await supabase.from('instansi').delete().eq('id', id);
+    if (error) {
+      alert('Gagal menghapus (mungkin instansi ini sedang dipakai di data kunjungan)');
+    } else {
+      fetchData();
+    }
   };
 
   const handleDeleteTopik = async (id: string, nama: string) => {
     if (!confirm(`Yakin ingin menghapus topik "${nama}"?`)) return;
-    const { error } = await supabase.from("topik").delete().eq("id", id);
-    if (error)
-      alert(
-        "Gagal menghapus (mungkin topik ini sedang dipakai di data kunjungan)",
-      );
-    else fetchData();
-  };
-
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-    router.push("/login");
+    const { error } = await supabase.from('topik').delete().eq('id', id);
+    if (error) {
+      alert('Gagal menghapus (mungkin topik ini sedang dipakai di data kunjungan)');
+    } else {
+      fetchData();
+    }
   };
 
   return (
-    <div className="flex h-screen bg-gray-100 font-sans">
-      {/* Sidebar */}
-      <aside className="w-64 bg-[#1e293b] text-white flex flex-col">
-        <div className="p-6 flex items-center gap-3 border-b border-gray-700">
-          {/* Tag img ditambahkan di sini menggantikan div kotak biru */}
-          <img
-            src="/logo-anri.jpg"
-            alt="Logo ANRI"
-            className="w-12 h-12 object-contain bg-white rounded p-1"
-          />
-          <div>
-            <h2 className="font-bold text-sm">Arsip Nasional</h2>
-            <p className="text-xs text-gray-400">Republik Indonesia</p>
-          </div>
-        </div>
-        <nav className="flex-1 p-4 space-y-2">
-          <a
-            href="/dashboard"
-            className="flex items-center gap-3 hover:bg-[#334155] px-4 py-3 rounded-lg text-sm font-medium transition-colors text-gray-300"
-          >
-            🏠 Home
-          </a>
-          <a
-            href="/dashboard/kunjungan"
-            className="flex items-center gap-3 hover:bg-[#334155] px-4 py-3 rounded-lg text-sm font-medium transition-colors text-gray-300"
-          >
-            👥 Kunjungan
-          </a>
-          {/* Menu Master Data Aktif */}
-          <a
-            href="/dashboard/master"
-            className="flex items-center gap-3 bg-[#334155] px-4 py-3 rounded-lg text-sm font-medium"
-          >
-            📂 Master Data
-          </a>
-        </nav>
-        <div className="p-4 border-t border-gray-700">
-          <button
-            onClick={handleLogout}
-            className="w-full flex items-center gap-3 hover:bg-red-500 hover:text-white px-4 py-3 rounded-lg text-sm font-medium transition-colors text-gray-400"
-          >
-            🚪 Keluar (Logout)
-          </button>
-        </div>
-      </aside>
+    <div className="flex h-screen bg-gray-50 font-sans selection:bg-blue-200 overflow-hidden">
+      {/* Sidebar Terpusat */}
+      <Sidebar />
 
       {/* Main Content */}
-      <main className="flex-1 p-8 overflow-y-auto">
-        <div className="mb-8">
-          <h1 className="text-2xl font-bold text-gray-800">
+      <main className="flex-1 p-6 lg:p-8 overflow-y-auto space-y-6">
+        <div>
+          <h1 className="text-2xl lg:text-3xl font-bold text-slate-800 tracking-tight">
             Manajemen Master Data
           </h1>
-          <p className="text-gray-500 text-sm">
-            Kelola daftar pilihan Instansi dan Topik Kunjungan
+          <p className="text-slate-500 text-sm mt-1">
+            Kelola daftar pilihan Instansi dan Topik Kunjungan pada formulir tamu
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Bagian Instansi */}
-          <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-            <h2 className="text-lg font-bold text-gray-800 mb-4">
-              Data Instansi
-            </h2>
-            <form onSubmit={handleAddInstansi} className="flex gap-2 mb-6">
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-5">
+            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+              <div>
+                <h2 className="text-lg font-bold text-slate-800">🏢 Data Instansi</h2>
+                <p className="text-xs text-slate-400">Daftar lembaga/instansi asal tamu</p>
+              </div>
+              <span className="bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold px-3 py-1 rounded-full">
+                {instansiList.length} Instansi
+              </span>
+            </div>
+
+            <form onSubmit={handleAddInstansi} className="flex gap-2">
               <input
                 type="text"
                 value={newInstansi}
                 onChange={(e) => setNewInstansi(e.target.value)}
                 placeholder="Nama instansi baru..."
-                className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="flex-1 border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                 required
               />
               <button
                 disabled={isSubmitting}
                 type="submit"
-                className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium"
+                className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-4 py-2.5 rounded-xl text-sm font-bold transition-all active:scale-95 cursor-pointer shrink-0"
               >
-                Tambah
+                + Tambah
               </button>
             </form>
-            <div className="h-96 overflow-y-auto border border-gray-100 rounded-lg">
+
+            <div className="h-96 overflow-y-auto border border-gray-100 rounded-xl">
               <table className="w-full text-left text-sm text-gray-600">
-                <tbody>
-                  {instansiList.map((item) => (
-                    <tr
-                      key={item.id}
-                      className="border-b border-gray-100 hover:bg-gray-50"
-                    >
-                      <td className="px-4 py-3 font-medium text-gray-800">
-                        {item.nama}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <button
-                          onClick={() =>
-                            handleDeleteInstansi(item.id, item.nama)
-                          }
-                          className="text-red-500 hover:text-red-700 text-xs font-bold uppercase"
-                        >
-                          Hapus
-                        </button>
+                <tbody className="divide-y divide-gray-50">
+                  {loading ? (
+                    <tr>
+                      <td className="px-4 py-8 text-center text-gray-400 text-xs">
+                        Memuat data instansi...
                       </td>
                     </tr>
-                  ))}
+                  ) : instansiList.length === 0 ? (
+                    <tr>
+                      <td className="px-4 py-8 text-center text-gray-400 text-xs">
+                        Belum ada data instansi.
+                      </td>
+                    </tr>
+                  ) : (
+                    instansiList.map((item) => (
+                      <tr key={item.id} className="hover:bg-slate-50 transition-colors">
+                        <td className="px-4 py-3 font-medium text-slate-800">{item.nama}</td>
+                        <td className="px-4 py-3 text-right">
+                          <button
+                            onClick={() => handleDeleteInstansi(item.id, item.nama)}
+                            className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-2.5 py-1 rounded-lg text-xs font-bold uppercase transition-colors cursor-pointer"
+                          >
+                            Hapus
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
           </div>
 
           {/* Bagian Topik */}
-          <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-            <h2 className="text-lg font-bold text-gray-800 mb-4">
-              Data Topik Kunjungan
-            </h2>
-            <form onSubmit={handleAddTopik} className="flex gap-2 mb-6">
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-5">
+            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+              <div>
+                <h2 className="text-lg font-bold text-slate-800">🏷️ Data Topik Kunjungan</h2>
+                <p className="text-xs text-slate-400">Kategori layanan atau tujuan kunjungan</p>
+              </div>
+              <span className="bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold px-3 py-1 rounded-full">
+                {topikList.length} Topik
+              </span>
+            </div>
+
+            <form onSubmit={handleAddTopik} className="flex gap-2">
               <input
                 type="text"
                 value={newTopik}
                 onChange={(e) => setNewTopik(e.target.value)}
                 placeholder="Topik kunjungan baru..."
-                className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="flex-1 border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                 required
               />
               <button
                 disabled={isSubmitting}
                 type="submit"
-                className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium"
+                className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-4 py-2.5 rounded-xl text-sm font-bold transition-all active:scale-95 cursor-pointer shrink-0"
               >
-                Tambah
+                + Tambah
               </button>
             </form>
-            <div className="h-96 overflow-y-auto border border-gray-100 rounded-lg">
+
+            <div className="h-96 overflow-y-auto border border-gray-100 rounded-xl">
               <table className="w-full text-left text-sm text-gray-600">
-                <tbody>
-                  {topikList.map((item) => (
-                    <tr
-                      key={item.id}
-                      className="border-b border-gray-100 hover:bg-gray-50"
-                    >
-                      <td className="px-4 py-3 font-medium text-gray-800">
-                        {item.nama}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <button
-                          onClick={() => handleDeleteTopik(item.id, item.nama)}
-                          className="text-red-500 hover:text-red-700 text-xs font-bold uppercase"
-                        >
-                          Hapus
-                        </button>
+                <tbody className="divide-y divide-gray-50">
+                  {loading ? (
+                    <tr>
+                      <td className="px-4 py-8 text-center text-gray-400 text-xs">
+                        Memuat data topik...
                       </td>
                     </tr>
-                  ))}
+                  ) : topikList.length === 0 ? (
+                    <tr>
+                      <td className="px-4 py-8 text-center text-gray-400 text-xs">
+                        Belum ada data topik.
+                      </td>
+                    </tr>
+                  ) : (
+                    topikList.map((item) => (
+                      <tr key={item.id} className="hover:bg-slate-50 transition-colors">
+                        <td className="px-4 py-3 font-medium text-slate-800">{item.nama}</td>
+                        <td className="px-4 py-3 text-right">
+                          <button
+                            onClick={() => handleDeleteTopik(item.id, item.nama)}
+                            className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-2.5 py-1 rounded-lg text-xs font-bold uppercase transition-colors cursor-pointer"
+                          >
+                            Hapus
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>

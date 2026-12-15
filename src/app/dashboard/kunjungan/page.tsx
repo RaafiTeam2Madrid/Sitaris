@@ -4,12 +4,12 @@ import React, { useEffect, useState, useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import LoggedInUserCard from '@/components/LoggedInUserCard';
+import Sidebar from '@/components/Sidebar';
 
 const PROCESS_LABELS: Record<string, { label: string; style: string }> = {
   MENUNGGU_VERIFIKASI: {
     label: '1. Verifikasi Admin',
-    style: 'bg-amber-50 text-amber-700 border-amber-200',
+    style: 'bg-slate-100 text-slate-700 border-slate-200',
   },
   DITUGASKAN: {
     label: '2. Proses / Notulen',
@@ -17,7 +17,7 @@ const PROCESS_LABELS: Record<string, { label: string; style: string }> = {
   },
   MENUNGGU_APPROVAL: {
     label: '3. Approval Pimpinan',
-    style: 'bg-purple-50 text-purple-700 border-purple-200',
+    style: 'bg-slate-900 text-white border-slate-800',
   },
   SELESAI: {
     label: 'Selesai',
@@ -28,6 +28,59 @@ const PROCESS_LABELS: Record<string, { label: string; style: string }> = {
     style: 'bg-rose-50 text-rose-700 border-rose-200',
   },
 };
+
+// Ikon Garis Monokrom (Selaras dengan Sidebar & Beranda)
+function PlusIcon({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M5 12h14" />
+      <path d="M12 5v14" />
+    </svg>
+  );
+}
+
+function ClipboardListIcon({ className = 'w-3.5 h-3.5' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      <rect width="8" height="4" x="8" y="2" rx="1" />
+      <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+      <path d="M12 11h4" />
+      <path d="M12 16h4" />
+      <path d="M8 11h.01" />
+      <path d="M8 16h.01" />
+    </svg>
+  );
+}
+
+function CheckCircleIcon({ className = 'w-3.5 h-3.5' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="10" />
+      <path d="m9 12 2 2 4-4" />
+    </svg>
+  );
+}
+
+function SearchIcon({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="11" cy="11" r="8" />
+      <path d="m21 21-4.3-4.3" />
+    </svg>
+  );
+}
+
+function FileTextIcon({ className = 'w-3.5 h-3.5' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+      <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+      <path d="M10 9H8" />
+      <path d="M16 13H8" />
+      <path d="M16 17H8" />
+    </svg>
+  );
+}
 
 export default function DaftarKunjunganPage() {
   const router = useRouter();
@@ -61,7 +114,6 @@ export default function DaftarKunjunganPage() {
 
       if (profile) setUserRole(profile.role);
 
-      // Ambil daftar profil untuk pemetaan nama petugas yang ditugaskan
       const { data: allProfiles } = await supabase
         .from('profiles')
         .select('id, nama_lengkap, email, jabatan');
@@ -74,7 +126,6 @@ export default function DaftarKunjunganPage() {
         setProfilesMap(map);
       }
 
-      // Ambil daftar kunjungan
       const { data } = await supabase
         .from('kunjungan')
         .select('*, instansi(nama), topik(nama), kunjungan_surat(nomor_surat)')
@@ -86,11 +137,6 @@ export default function DaftarKunjunganPage() {
 
     fetchData();
   }, [router]);
-
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-    router.push('/login');
-  };
 
   const getNomorSurat = (item: any): string => {
     if (!item?.kunjungan_surat) return '-';
@@ -127,70 +173,25 @@ export default function DaftarKunjunganPage() {
     });
   }, [kunjunganList, statusFilter, searchQuery, currentUserId]);
 
+  const filterTabs = [
+    { key: 'ALL', label: `Semua (${kunjunganList.length})` },
+    { key: 'TUGAS_SAYA', label: 'Tugas Saya', icon: ClipboardListIcon },
+    { key: 'MENUNGGU_VERIFIKASI', label: '1. Verifikasi Admin' },
+    { key: 'DITUGASKAN', label: '2. Proses Notulen' },
+    { key: 'MENUNGGU_APPROVAL', label: '3. Approval Pimpinan' },
+    { key: 'SELESAI', label: 'Selesai', icon: CheckCircleIcon },
+  ];
+
   return (
-    <div className="flex h-screen bg-gray-50 font-sans selection:bg-blue-200 overflow-hidden">
-      {/* Sidebar */}
-      <aside className="w-64 bg-[#1e293b] text-white flex flex-col shadow-2xl z-20 shrink-0">
-        <div className="p-6 flex items-center gap-3 border-b border-gray-700/50">
-          <img
-            src="/anri.png"
-            alt="Logo ANRI"
-            className="w-12 h-12 object-contain bg-white rounded-lg p-1 shadow-sm"
-          />
-          <div>
-            <h2 className="font-bold text-sm tracking-wide">Arsip Nasional</h2>
-            <p className="text-xs text-gray-400">Republik Indonesia</p>
-          </div>
-        </div>
-
-        <nav className="flex-1 p-4 space-y-2">
-          <Link
-            href="/dashboard"
-            className="flex items-center gap-3 hover:bg-slate-700/80 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 text-gray-300 hover:text-white hover:translate-x-1"
-          >
-            <span>🏠</span> Home
-          </Link>
-          <Link
-            href="/dashboard/kunjungan"
-            className="flex items-center gap-3 bg-blue-600/20 text-blue-400 px-4 py-3 rounded-xl text-sm font-semibold shadow-inner border border-blue-500/20 transition-all duration-200"
-          >
-            <span>👥</span> Kunjungan
-          </Link>
-          {userRole === 'ADMIN' && (
-            <>
-              <Link
-                href="/dashboard/users"
-                className="flex items-center gap-3 hover:bg-slate-700/80 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 text-gray-300 hover:text-white hover:translate-x-1"
-              >
-                <span>🛡️</span> Manajemen User
-              </Link>
-              <Link
-                href="/dashboard/master"
-                className="flex items-center gap-3 hover:bg-slate-700/80 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 text-gray-300 hover:text-white hover:translate-x-1"
-              >
-                <span>📂</span> Master Data
-              </Link>
-            </>
-          )}
-        </nav>
-
-        <LoggedInUserCard />
-
-        <div className="p-4 border-t border-gray-700/50">
-          <button
-            onClick={handleLogout}
-            className="w-full flex items-center justify-center gap-3 bg-slate-800 hover:bg-red-500 text-gray-300 hover:text-white px-4 py-3 rounded-xl text-sm font-medium transition-all duration-300 active:scale-95 cursor-pointer"
-          >
-            <span>🚪</span> Keluar
-          </button>
-        </div>
-      </aside>
+    <div className="flex h-screen bg-slate-50 font-sans selection:bg-blue-200 overflow-hidden">
+      {/* Sidebar Terpusat */}
+      <Sidebar />
 
       {/* Main Content */}
       <main className="flex-1 p-6 lg:p-8 overflow-y-auto space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl lg:text-3xl font-bold text-slate-800 tracking-tight">
+            <h1 className="text-2xl lg:text-3xl font-bold text-slate-900 tracking-tight">
               Daftar & Alur Kunjungan Tamu
             </h1>
             <p className="text-slate-500 text-sm mt-1">
@@ -201,56 +202,54 @@ export default function DaftarKunjunganPage() {
           {userRole !== 'PIMPINAN' && (
             <Link
               href="/dashboard/tambah"
-              className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-semibold text-sm transition-all shadow-sm active:scale-95 inline-flex items-center gap-2 self-start"
+              className="group bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-semibold text-sm transition-all shadow-xs hover:shadow-md hover:shadow-blue-600/20 active:scale-95 inline-flex items-center gap-2 self-start"
             >
-              <span>➕</span> Catat Kunjungan
+              <PlusIcon className="w-4 h-4 transition-transform duration-300 group-hover:rotate-90" />
+              Catat Kunjungan
             </Link>
           )}
         </div>
 
         {/* Filter Bar & Search */}
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+        <div className="bg-white rounded-2xl shadow-xs border border-slate-200/80 p-6">
           <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 mb-6">
             <div className="flex flex-wrap gap-1.5 bg-slate-100 p-1.5 rounded-xl">
-              {[
-                { key: 'ALL', label: `Semua (${kunjunganList.length})` },
-                { key: 'TUGAS_SAYA', label: '📌 Tugas Saya' },
-                { key: 'MENUNGGU_VERIFIKASI', label: '1. Verifikasi Admin' },
-                { key: 'DITUGASKAN', label: '2. Proses Notulen' },
-                { key: 'MENUNGGU_APPROVAL', label: '3. Approval Pimpinan' },
-                { key: 'SELESAI', label: '✅ Selesai' },
-              ].map((tab) => (
-                <button
-                  key={tab.key}
-                  onClick={() => setStatusFilter(tab.key)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    statusFilter === tab.key
-                      ? 'bg-white text-blue-600 shadow-xs'
-                      : 'text-slate-500 hover:text-slate-800'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
+              {filterTabs.map((tab) => {
+                const IconComponent = tab.icon;
+                return (
+                  <button
+                    key={tab.key}
+                    onClick={() => setStatusFilter(tab.key)}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                      statusFilter === tab.key
+                        ? 'bg-white text-blue-600 shadow-xs'
+                        : 'text-slate-500 hover:text-slate-800'
+                    }`}
+                  >
+                    {IconComponent && <IconComponent className="w-3.5 h-3.5" />}
+                    {tab.label}
+                  </button>
+                );
+              })}
             </div>
 
             <div className="relative">
-              <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 text-gray-400">
-                🔍
+              <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                <SearchIcon className="w-4 h-4" />
               </span>
               <input
                 type="text"
                 placeholder="Cari tamu, instansi, topik, no. surat..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="border border-gray-200 rounded-xl pl-10 pr-4 py-2 w-full xl:w-72 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="border border-slate-200 rounded-xl pl-10 pr-4 py-2 w-full xl:w-72 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               />
             </div>
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-gray-100">
-            <table className="w-full text-left text-sm text-gray-600">
-              <thead className="bg-slate-50 text-slate-700 uppercase font-bold text-xs tracking-wider border-b border-gray-100">
+          <div className="overflow-x-auto rounded-xl border border-slate-100">
+            <table className="w-full text-left text-sm text-slate-600">
+              <thead className="bg-slate-50 text-slate-700 uppercase font-bold text-xs tracking-wider border-b border-slate-100">
                 <tr>
                   <th className="px-4 py-3.5">Waktu & Tamu</th>
                   <th className="px-4 py-3.5">Instansi & Topik</th>
@@ -260,16 +259,16 @@ export default function DaftarKunjunganPage() {
                   <th className="px-4 py-3.5 text-center">Workspace</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-50">
+              <tbody className="divide-y divide-slate-100">
                 {loading ? (
                   <tr>
-                    <td colSpan={6} className="text-center py-10 text-gray-400">
+                    <td colSpan={6} className="text-center py-10 text-slate-400">
                       Memuat data kunjungan...
                     </td>
                   </tr>
                 ) : filteredList.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="text-center py-10 text-gray-400">
+                    <td colSpan={6} className="text-center py-10 text-slate-400">
                       Tidak ada data kunjungan pada filter ini.
                     </td>
                   </tr>
@@ -307,11 +306,12 @@ export default function DaftarKunjunganPage() {
 
                         <td className="px-4 py-3.5">
                           {item.surat_url ? (
-                            <span className="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-lg text-xs font-bold">
-                              📄 Terlampir
+                            <span className="inline-flex items-center gap-1.5 bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-1 rounded-lg text-xs font-bold">
+                              <FileTextIcon className="w-3.5 h-3.5" />
+                              Terlampir
                             </span>
                           ) : (
-                            <span className="text-xs text-rose-500 font-semibold">Belum ada</span>
+                            <span className="text-xs text-slate-400 font-semibold">Belum ada</span>
                           )}
                           {nomorSurat !== '-' && (
                             <p className="font-mono text-[11px] text-slate-500 mt-1">{nomorSurat}</p>
@@ -346,7 +346,7 @@ export default function DaftarKunjunganPage() {
                             href={`/dashboard/kunjungan/${item.id}`}
                             className="inline-flex items-center justify-center bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2 rounded-lg font-bold text-xs transition-all active:scale-95 shadow-xs"
                           >
-                            Buka Sesi 
+                            Buka Sesi →
                           </Link>
                         </td>
                       </tr>

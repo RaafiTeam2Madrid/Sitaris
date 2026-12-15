@@ -4,7 +4,7 @@ import React, { useEffect, useState, useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import LoggedInUserCard from '@/components/LoggedInUserCard';
+import Sidebar from '@/components/Sidebar';
 import {
   ResponsiveContainer,
   AreaChart,
@@ -18,7 +18,145 @@ import {
   Cell,
 } from 'recharts';
 
-const TOPIC_COLORS = ['#2563eb', '#0ea5e9', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'];
+const TOPIC_COLORS = ['#1e3a8a', '#2563eb', '#0284c7', '#38bdf8', '#475569', '#94a3b8'];
+
+// Kumpulan Ikon Garis Monokrom (Selaras dengan Sidebar)
+function QrCodeIcon({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <rect width="5" height="5" x="3" y="3" rx="1" />
+      <rect width="5" height="5" x="16" y="3" rx="1" />
+      <rect width="5" height="5" x="3" y="16" rx="1" />
+      <path d="M21 16h-3a2 2 0 0 0-2 2v3" />
+      <path d="M21 21v.01" />
+      <path d="M12 7v3a2 2 0 0 1-2 2H7" />
+      <path d="M3 12h.01" />
+      <path d="M12 3h.01" />
+      <path d="M12 16v.01" />
+      <path d="M16 12h1" />
+      <path d="M21 12v.01" />
+      <path d="M12 21v-1" />
+    </svg>
+  );
+}
+
+function PlusIcon({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M5 12h14" />
+      <path d="M12 5v14" />
+    </svg>
+  );
+}
+
+function UsersIcon({ className = 'w-5 h-5' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+    </svg>
+  );
+}
+
+function CalendarIcon({ className = 'w-5 h-5' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <rect width="18" height="18" x="3" y="4" rx="2" />
+      <path d="M16 2v4" />
+      <path d="M8 2v4" />
+      <path d="M3 10h18" />
+    </svg>
+  );
+}
+
+function ClockIcon({ className = 'w-5 h-5' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="10" />
+      <polyline points="12 6 12 12 16 14" />
+    </svg>
+  );
+}
+
+function CheckCircleIcon({ className = 'w-5 h-5' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="10" />
+      <path d="m9 12 2 2 4-4" />
+    </svg>
+  );
+}
+
+function FileTextIcon({ className = 'w-5 h-5' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+      <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+      <path d="M10 9H8" />
+      <path d="M16 13H8" />
+      <path d="M16 17H8" />
+    </svg>
+  );
+}
+
+function ShieldCheckIcon({ className = 'w-5 h-5' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+      <path d="m9 12 2 2 4-4" />
+    </svg>
+  );
+}
+
+function AwardIcon({ className = 'w-5 h-5' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="8" r="6" />
+      <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" />
+    </svg>
+  );
+}
+
+function BellIcon({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+      <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+    </svg>
+  );
+}
+
+function ClipboardListIcon({ className = 'w-5 h-5' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <rect width="8" height="4" x="8" y="2" rx="1" />
+      <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+      <path d="M12 11h4" />
+      <path d="M12 16h4" />
+      <path d="M8 11h.01" />
+      <path d="M8 16h.01" />
+    </svg>
+  );
+}
+
+function CopyIcon({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <rect width="14" height="14" x="8" y="8" rx="2" />
+      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+    </svg>
+  );
+}
+
+function CheckIcon({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M20 6 9 17l-5-5" />
+    </svg>
+  );
+}
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -92,11 +230,6 @@ export default function DashboardPage() {
     fetchDashboardData();
   }, [router]);
 
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-    router.push('/login');
-  };
-
   const handleToggleAvailability = async () => {
     if (!currentUserProfile) return;
     const nextStatus = !currentUserProfile.is_available;
@@ -134,7 +267,6 @@ export default function DashboardPage() {
     return item.kunjungan_surat.nomor_surat || '-';
   };
 
-  // Statistik Umum (Sumber data sama untuk semua role)
   const stats = useMemo(() => {
     const todayStr = new Date().toDateString();
     let hariIni = 0;
@@ -170,7 +302,6 @@ export default function DashboardPage() {
     };
   }, [kunjunganList]);
 
-  // Data Khusus Role: USER (Tugas yang di-assign ke user & belum selesai)
   const userTaskData = useMemo(() => {
     if (!currentUserProfile?.id) {
       return { activeTasks: [], waitingApproval: [], completedTasks: [], allMyTasks: [] };
@@ -190,12 +321,10 @@ export default function DashboardPage() {
     return { activeTasks, waitingApproval, completedTasks, allMyTasks };
   }, [kunjunganList, currentUserProfile]);
 
-  // Data Khusus Role: PIMPINAN (Antrean Approval)
   const pimpinanApprovalQueue = useMemo(() => {
     return kunjunganList.filter((item) => item.status_proses === 'MENUNGGU_APPROVAL');
   }, [kunjunganList]);
 
-  // Data Khusus Role: ADMIN (Antrean Verifikasi & Penugasan Tim)
   const adminActionQueue = useMemo(() => {
     return kunjunganList.filter((item) => {
       const st = item.status_proses || 'MENUNGGU_VERIFIKASI';
@@ -265,82 +394,9 @@ export default function DashboardPage() {
   const isUser = userRole === 'USER';
 
   return (
-    <div className="flex h-screen bg-gray-50 font-sans selection:bg-blue-200 overflow-hidden">
-      {/* Sidebar */}
-      <aside className="w-64 bg-[#1e293b] text-white flex flex-col shadow-2xl z-20 shrink-0">
-        <div className="p-6 flex items-center gap-3 border-b border-gray-700/50">
-          <img
-            src="/anri.png"
-            alt="Logo ANRI"
-            className="w-12 h-12 object-contain bg-white rounded-lg p-1 shadow-sm transition-transform duration-300 hover:rotate-3 hover:scale-105"
-          />
-          <div>
-            <h2 className="font-bold text-sm tracking-wide">Arsip Nasional</h2>
-            <p className="text-xs text-gray-400">Republik Indonesia</p>
-          </div>
-        </div>
-
-        <nav className="flex-1 p-4 space-y-2">
-          <Link
-            href="/dashboard"
-            className="flex items-center gap-3 bg-blue-600/20 text-blue-400 px-4 py-3 rounded-xl text-sm font-semibold shadow-inner border border-blue-500/20 transition-all duration-200 active:scale-95"
-          >
-            <span>🏠</span> Home
-          </Link>
-          <Link
-            href="/dashboard/kunjungan"
-            className="flex items-center justify-between hover:bg-slate-700/80 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 text-gray-300 hover:text-white active:scale-95 hover:translate-x-1"
-          >
-            <span className="flex items-center gap-3">
-              <span>👥</span> Kunjungan
-            </span>
-            {isUser && userTaskData.activeTasks.length > 0 && (
-              <span className="bg-blue-500 text-white text-xs font-extrabold px-2 py-0.5 rounded-full">
-                {userTaskData.activeTasks.length}
-              </span>
-            )}
-            {isPimpinan && pimpinanApprovalQueue.length > 0 && (
-              <span className="bg-purple-500 text-white text-xs font-extrabold px-2 py-0.5 rounded-full">
-                {pimpinanApprovalQueue.length}
-              </span>
-            )}
-          </Link>
-          {isAdmin && (
-            <>
-              <Link
-                href="/dashboard/users"
-                className="flex items-center justify-between hover:bg-slate-700/80 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 text-gray-300 hover:text-white active:scale-95 hover:translate-x-1"
-              >
-                <span className="flex items-center gap-3">
-                  <span>🛡️</span> Manajemen User
-                </span>
-                {pendingUsersCount > 0 && (
-                  <span className="bg-amber-500 text-slate-900 text-xs font-extrabold px-2 py-0.5 rounded-full">
-                    {pendingUsersCount}
-                  </span>
-                )}
-              </Link>
-              <Link
-                href="/dashboard/master"
-                className="flex items-center gap-3 hover:bg-slate-700/80 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 text-gray-300 hover:text-white active:scale-95 hover:translate-x-1"
-              >
-                <span>📂</span> Master Data
-              </Link>
-            </>
-          )}
-        </nav>
-
-        <LoggedInUserCard />
-
-        <div className="p-4 border-t border-gray-700/50">
-          <button
-            onClick={handleLogout}
-            className="w-full flex items-center justify-center gap-3 bg-slate-800 hover:bg-red-500 text-gray-300 hover:text-white px-4 py-3 rounded-xl text-sm font-medium transition-all duration-300 active:scale-95 shadow-sm hover:shadow-red-500/25 cursor-pointer"
-          >
-            <span>🚪</span> Keluar
-          </button>
-        </div>
-      </aside>
+    <div className="flex h-screen bg-slate-50 font-sans selection:bg-blue-200 overflow-hidden">
+      {/* Sidebar Terpusat */}
+      <Sidebar />
 
       {/* Main Content */}
       <main className="flex-1 p-6 lg:p-8 overflow-y-auto space-y-6">
@@ -348,7 +404,7 @@ export default function DashboardPage() {
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-2xl lg:text-3xl font-bold text-slate-800 tracking-tight">
+              <h1 className="text-2xl lg:text-3xl font-bold text-slate-900 tracking-tight">
                 {isPimpinan
                   ? 'Dashboard Eksekutif Pimpinan'
                   : isUser
@@ -356,15 +412,7 @@ export default function DashboardPage() {
                   : 'Pusat Kendali Admin Dukman'}
               </h1>
               {userRole && (
-                <span
-                  className={`px-2.5 py-0.5 rounded-lg text-xs font-extrabold uppercase tracking-wider border ${
-                    isAdmin
-                      ? 'bg-purple-50 text-purple-700 border-purple-200'
-                      : isPimpinan
-                      ? 'bg-blue-50 text-blue-700 border-blue-200'
-                      : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                  }`}
-                >
+                <span className="px-2.5 py-0.5 rounded-lg text-xs font-extrabold uppercase tracking-wider bg-slate-900 text-white border border-slate-800">
                   {userRole}
                 </span>
               )}
@@ -386,15 +434,15 @@ export default function DashboardPage() {
                 onClick={handleToggleAvailability}
                 className={`px-4 py-2.5 rounded-xl font-semibold text-sm border transition-all duration-200 active:scale-95 flex items-center gap-2 cursor-pointer ${
                   currentUserProfile.is_available
-                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
-                    : 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'
+                    ? 'bg-white text-slate-700 border-slate-200 hover:border-blue-300'
+                    : 'bg-slate-900 text-white border-slate-800 hover:bg-slate-800'
                 }`}
               >
                 <span
                   className={`w-2.5 h-2.5 rounded-full ${
                     currentUserProfile.is_available
                       ? 'bg-emerald-500 animate-pulse'
-                      : 'bg-amber-500'
+                      : 'bg-blue-400'
                   }`}
                 />
                 {currentUserProfile.is_available
@@ -407,18 +455,18 @@ export default function DashboardPage() {
 
             <button
               onClick={() => setShowQrModal(true)}
-              className="group bg-white hover:bg-slate-50 text-slate-700 border border-gray-200 hover:border-blue-300 px-4 py-2.5 rounded-xl font-semibold text-sm transition-all duration-200 shadow-sm hover:shadow-md hover:-translate-y-0.5 active:scale-95 flex items-center gap-2 cursor-pointer"
+              className="group bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 hover:border-blue-300 px-4 py-2.5 rounded-xl font-semibold text-sm transition-all duration-200 shadow-xs hover:shadow-sm active:scale-95 flex items-center gap-2 cursor-pointer"
             >
-              <span className="transition-transform duration-300 group-hover:scale-125">📱</span>
+              <QrCodeIcon className="w-4 h-4 text-slate-600 group-hover:text-blue-600 transition-colors" />
               QR Form Tamu
             </button>
 
             {!isPimpinan && (
               <Link
                 href="/dashboard/tambah"
-                className="group bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-semibold text-sm transition-all duration-200 shadow-sm hover:shadow-lg hover:shadow-blue-500/30 hover:-translate-y-0.5 active:scale-95 flex items-center gap-2"
+                className="group bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-semibold text-sm transition-all duration-200 shadow-xs hover:shadow-md hover:shadow-blue-600/20 active:scale-95 flex items-center gap-2"
               >
-                <span className="transition-transform duration-300 group-hover:rotate-90">➕</span>
+                <PlusIcon className="w-4 h-4 transition-transform duration-300 group-hover:rotate-90" />
                 Catat Kunjungan
               </Link>
             )}
@@ -426,14 +474,15 @@ export default function DashboardPage() {
         </div>
 
         {/* ========================================================= */}
-        {/* BLOK PRIORITAS 1: UI KHUSUS USER (TUGAS YANG DI-ASSIGN)   */}
+        {/* BLOK PRIORITAS 1: UI KHUSUS USER                          */}
         {/* ========================================================= */}
         {isUser && (
-          <div className="bg-white rounded-2xl p-6 border-2 border-blue-100 shadow-sm space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-100 pb-3">
+          <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <div>
                 <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-                  <span>📌</span> Tugas Kunjungan Saya (Belum Selesai)
+                  <ClipboardListIcon className="w-5 h-5 text-blue-600" />
+                  Tugas Kunjungan Saya
                 </h2>
                 <p className="text-xs text-slate-500">
                   Klik sesi kunjungan di bawah untuk mengisi notulen, rencana tindak lanjut, dan foto rapat
@@ -447,18 +496,18 @@ export default function DashboardPage() {
             {loading ? (
               <p className="text-xs text-slate-400 py-4">Memuat daftar tugas kamu...</p>
             ) : userTaskData.activeTasks.length === 0 ? (
-              <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <p className="text-sm font-bold text-emerald-800">
-                    🎉 Tidak ada tugas kunjungan yang tertunda!
+                  <p className="text-sm font-bold text-slate-800">
+                    Tidak ada tugas kunjungan yang tertunda
                   </p>
-                  <p className="text-xs text-emerald-700 mt-0.5">
+                  <p className="text-xs text-slate-500 mt-0.5">
                     Semua penugasan kamu sudah selesai atau sedang menunggu approval Pimpinan.
                   </p>
                 </div>
                 <Link
                   href="/dashboard/kunjungan"
-                  className="text-xs font-bold text-emerald-800 bg-white border border-emerald-200 px-3.5 py-2 rounded-lg hover:bg-emerald-100 transition-colors self-start"
+                  className="text-xs font-bold text-blue-600 bg-white border border-slate-200 px-3.5 py-2 rounded-lg hover:border-blue-300 transition-colors self-start"
                 >
                   Lihat Semua Kunjungan →
                 </Link>
@@ -471,17 +520,17 @@ export default function DashboardPage() {
                     <Link
                       key={task.id}
                       href={`/dashboard/kunjungan/${task.id}`}
-                      className="group block p-4 rounded-xl border border-slate-200 hover:border-blue-400 bg-slate-50/70 hover:bg-blue-50/40 transition-all duration-200 shadow-xs hover:shadow-md"
+                      className="group block p-4 rounded-xl border border-slate-200 hover:border-blue-400 bg-slate-50/70 hover:bg-blue-50/30 transition-all duration-200"
                     >
                       <div className="flex items-start justify-between gap-2 mb-2">
                         <span
                           className={`px-2.5 py-0.5 rounded-md text-[11px] font-extrabold uppercase border ${
                             hasRevisionNote
-                              ? 'bg-amber-100 text-amber-800 border-amber-300'
-                              : 'bg-blue-100 text-blue-700 border-blue-200'
+                              ? 'bg-rose-50 text-rose-700 border-rose-200'
+                              : 'bg-blue-50 text-blue-700 border-blue-200'
                           }`}
                         >
-                          {hasRevisionNote ? '⚠️ Perlu Revisi Pimpinan' : '📝 Perlu Notulen'}
+                          {hasRevisionNote ? 'Perlu Revisi Pimpinan' : 'Perlu Notulen'}
                         </span>
                         <span className="text-[11px] font-medium text-slate-400">
                           {new Date(task.waktu_kunjungan).toLocaleDateString('id-ID', {
@@ -501,8 +550,8 @@ export default function DashboardPage() {
                       </p>
 
                       {hasRevisionNote && (
-                        <p className="mt-2 text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 line-clamp-1">
-                          Catatan Pimpinan: "{task.catatan_pimpinan}"
+                        <p className="mt-2 text-[11px] text-rose-700 bg-rose-50/80 border border-rose-200 rounded-lg px-2.5 py-1.5 line-clamp-1">
+                          Catatan Pimpinan: &ldquo;{task.catatan_pimpinan}&rdquo;
                         </p>
                       )}
 
@@ -521,20 +570,21 @@ export default function DashboardPage() {
         )}
 
         {/* ========================================================= */}
-        {/* BLOK PRIORITAS 2: UI KHUSUS PIMPINAN (ANTREAN APPROVAL)   */}
+        {/* BLOK PRIORITAS 2: UI KHUSUS PIMPINAN                      */}
         {/* ========================================================= */}
         {isPimpinan && (
-          <div className="bg-white rounded-2xl p-6 border-2 border-purple-200 shadow-sm space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-100 pb-3">
+          <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <div>
                 <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-                  <span>🎖️</span> Antrean Menunggu Approval Pimpinan
+                  <AwardIcon className="w-5 h-5 text-blue-600" />
+                  Antrean Menunggu Approval Pimpinan
                 </h2>
                 <p className="text-xs text-slate-500">
                   Hasil notulen dan dokumentasi rapat dari tim pelaksana yang siap ditinjau
                 </p>
               </div>
-              <span className="bg-purple-50 text-purple-700 border border-purple-200 text-xs font-extrabold px-3 py-1 rounded-full self-start">
+              <span className="bg-blue-50 text-blue-700 border border-blue-200 text-xs font-extrabold px-3 py-1 rounded-full self-start">
                 {pimpinanApprovalQueue.length} Menunggu Persetujuan
               </span>
             </div>
@@ -542,11 +592,11 @@ export default function DashboardPage() {
             {loading ? (
               <p className="text-xs text-slate-400 py-4">Memuat antrean approval...</p>
             ) : pimpinanApprovalQueue.length === 0 ? (
-              <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-5">
-                <p className="text-sm font-bold text-emerald-800">
-                  ✅ Semua laporan kunjungan sudah selesai ditinjau!
+              <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-5">
+                <p className="text-sm font-bold text-slate-800">
+                  Semua laporan kunjungan sudah selesai ditinjau
                 </p>
-                <p className="text-xs text-emerald-700 mt-0.5">
+                <p className="text-xs text-slate-500 mt-0.5">
                   Belum ada pengajuan notulen baru yang menunggu persetujuan akhir.
                 </p>
               </div>
@@ -558,10 +608,10 @@ export default function DashboardPage() {
                     <Link
                       key={item.id}
                       href={`/dashboard/kunjungan/${item.id}`}
-                      className="group block p-4 rounded-xl border border-purple-100 hover:border-purple-400 bg-purple-50/30 hover:bg-purple-50/70 transition-all duration-200 shadow-xs hover:shadow-md"
+                      className="group block p-4 rounded-xl border border-slate-200 hover:border-blue-400 bg-slate-50/70 hover:bg-blue-50/30 transition-all duration-200"
                     >
                       <div className="flex items-center justify-between gap-2 mb-2">
-                        <span className="px-2.5 py-0.5 rounded-md text-[11px] font-extrabold uppercase bg-purple-100 text-purple-700 border border-purple-200">
+                        <span className="px-2.5 py-0.5 rounded-md text-[11px] font-extrabold uppercase bg-blue-50 text-blue-700 border border-blue-200">
                           Siap Approval
                         </span>
                         <span className="text-[11px] text-slate-400 font-medium">
@@ -573,7 +623,7 @@ export default function DashboardPage() {
                         </span>
                       </div>
 
-                      <p className="font-bold text-slate-800 text-sm group-hover:text-purple-700 transition-colors">
+                      <p className="font-bold text-slate-800 text-sm group-hover:text-blue-700 transition-colors">
                         {item.instansi?.nama || item.nama_perwakilan}
                       </p>
                       <p className="text-xs text-slate-600 mt-0.5">
@@ -586,7 +636,7 @@ export default function DashboardPage() {
                         </span>
                       </p>
 
-                      <div className="mt-3 pt-2.5 border-t border-purple-100 flex items-center justify-between text-xs font-bold text-purple-700">
+                      <div className="mt-3 pt-2.5 border-t border-slate-200/70 flex items-center justify-between text-xs font-bold text-blue-600">
                         <span>Periksa Notulen & Beri Keputusan</span>
                         <span className="transition-transform duration-200 group-hover:translate-x-1">
                           Tinjau →
@@ -601,37 +651,40 @@ export default function DashboardPage() {
         )}
 
         {/* ========================================================= */}
-        {/* BLOK PRIORITAS 3: UI KHUSUS ADMIN (VERIFIKASI & ASSIGN)   */}
+        {/* BLOK PRIORITAS 3: UI KHUSUS ADMIN                         */}
         {/* ========================================================= */}
         {isAdmin && (
           <div className="space-y-4">
             {pendingUsersCount > 0 && (
-              <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="bg-slate-900 text-white rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
                 <div className="flex items-center gap-3">
-                  <span className="text-xl">🔔</span>
+                  <span className="w-9 h-9 rounded-xl bg-blue-600/20 border border-blue-500/30 flex items-center justify-center shrink-0">
+                    <BellIcon className="w-4 h-4 text-blue-400" />
+                  </span>
                   <div>
-                    <p className="text-sm font-bold text-amber-900">
+                    <p className="text-sm font-bold text-white">
                       Ada {pendingUsersCount} pendaftaran akun baru menunggu aktivasi
                     </p>
-                    <p className="text-xs text-amber-700">
+                    <p className="text-xs text-slate-300">
                       Setujui akun baru dan tentukan rolenya agar anggota bisa mulai ditugaskan.
                     </p>
                   </div>
                 </div>
                 <Link
                   href="/dashboard/users"
-                  className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs px-4 py-2 rounded-xl transition-all active:scale-95 self-start sm:self-center shrink-0"
+                  className="bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition-all active:scale-95 self-start sm:self-center shrink-0"
                 >
                   Kelola Akun Baru →
                 </Link>
               </div>
             )}
 
-            <div className="bg-white rounded-2xl p-6 border-2 border-blue-100 shadow-sm space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-100 pb-3">
+            <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
                 <div>
                   <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-                    <span>🛡️</span> Antrean Verifikasi & Penugasan Tim
+                    <ShieldCheckIcon className="w-5 h-5 text-blue-600" />
+                    Antrean Verifikasi & Penugasan Tim
                   </h2>
                   <p className="text-xs text-slate-500">
                     Kunjungan yang perlu verifikasi berkas surat atau belum di-assign ke anggota tim
@@ -645,9 +698,9 @@ export default function DashboardPage() {
               {loading ? (
                 <p className="text-xs text-slate-400 py-4">Memuat antrean verifikasi...</p>
               ) : adminActionQueue.length === 0 ? (
-                <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-5">
-                  <p className="text-sm font-bold text-emerald-800">
-                    🎉 Semua kunjungan masuk sudah diverifikasi dan ditugaskan ke tim!
+                <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-5">
+                  <p className="text-sm font-bold text-slate-800">
+                    Semua kunjungan masuk sudah diverifikasi dan ditugaskan ke tim
                   </p>
                 </div>
               ) : (
@@ -659,14 +712,14 @@ export default function DashboardPage() {
                       <Link
                         key={item.id}
                         href={`/dashboard/kunjungan/${item.id}`}
-                        className="group block p-4 rounded-xl border border-slate-200 hover:border-blue-400 bg-slate-50/70 hover:bg-blue-50/40 transition-all duration-200"
+                        className="group block p-4 rounded-xl border border-slate-200 hover:border-blue-400 bg-slate-50/70 hover:bg-blue-50/30 transition-all duration-200"
                       >
                         <div className="flex items-center justify-between gap-2 mb-2">
                           <span
                             className={`px-2.5 py-0.5 rounded-md text-[11px] font-extrabold uppercase border ${
                               needsVerify
-                                ? 'bg-amber-100 text-amber-800 border-amber-200'
-                                : 'bg-blue-100 text-blue-700 border-blue-200'
+                                ? 'bg-slate-200/80 text-slate-800 border-slate-300'
+                                : 'bg-blue-50 text-blue-700 border-blue-200'
                             }`}
                           >
                             {needsVerify ? '1. Perlu Verifikasi Surat' : '2. Belum Di-assign Tim'}
@@ -704,12 +757,11 @@ export default function DashboardPage() {
         )}
 
         {/* ========================================================= */}
-        {/* 4 KPI CARDS (DINAMIS UNTUK USER, SHARED ANALYTICS UNTUK   */}
-        {/* PIMPINAN & ADMIN)                                         */}
+        {/* 4 KPI CARDS (IKON GARIS MONOKROM SERAGAM)                 */}
         {/* ========================================================= */}
         {isUser ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
-            <div className="group bg-[#0f172a] text-white rounded-2xl p-6 shadow-md transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl">
+            <div className="group bg-[#0f172a] text-white rounded-2xl p-6 shadow-sm transition-all duration-300 hover:-translate-y-1">
               <div className="flex justify-between items-start">
                 <div>
                   <p className="text-4xl font-extrabold tracking-tight">
@@ -717,44 +769,50 @@ export default function DashboardPage() {
                   </p>
                   <p className="text-slate-300 text-sm font-medium mt-1">Tugas Aktif Saya</p>
                 </div>
-                <span className="text-2xl bg-slate-800 p-2.5 rounded-xl">📝</span>
+                <span className="bg-slate-800 text-blue-400 p-2.5 rounded-xl">
+                  <FileTextIcon className="w-5 h-5" />
+                </span>
               </div>
               <p className="mt-4 pt-3 border-t border-slate-800 text-xs text-blue-300 font-medium">
                 Perlu diisi notulen & dokumentasi
               </p>
             </div>
 
-            <div className="group bg-white rounded-2xl p-6 border border-gray-100 shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg">
+            <div className="group bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-blue-200">
               <div className="flex justify-between items-start">
                 <div>
-                  <p className="text-4xl font-extrabold text-purple-600 tracking-tight">
+                  <p className="text-4xl font-extrabold text-blue-600 tracking-tight">
                     {loading ? '...' : userTaskData.waitingApproval.length}
                   </p>
                   <p className="text-slate-600 text-sm font-semibold mt-1">Menunggu Approval</p>
                 </div>
-                <span className="text-2xl bg-purple-50 p-2.5 rounded-xl">⏳</span>
+                <span className="bg-blue-50 text-blue-600 p-2.5 rounded-xl">
+                  <ClockIcon className="w-5 h-5" />
+                </span>
               </div>
-              <p className="mt-4 pt-3 border-t border-gray-50 text-xs text-purple-600 font-medium">
+              <p className="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500 font-medium">
                 Sudah diajukan ke Pimpinan
               </p>
             </div>
 
-            <div className="group bg-white rounded-2xl p-6 border border-gray-100 shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg">
+            <div className="group bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-blue-200">
               <div className="flex justify-between items-start">
                 <div>
-                  <p className="text-4xl font-extrabold text-emerald-600 tracking-tight">
+                  <p className="text-4xl font-extrabold text-slate-800 tracking-tight">
                     {loading ? '...' : userTaskData.completedTasks.length}
                   </p>
                   <p className="text-slate-600 text-sm font-semibold mt-1">Tugas Selesai</p>
                 </div>
-                <span className="text-2xl bg-emerald-50 p-2.5 rounded-xl">✅</span>
+                <span className="bg-slate-100 text-slate-700 p-2.5 rounded-xl">
+                  <CheckCircleIcon className="w-5 h-5" />
+                </span>
               </div>
-              <p className="mt-4 pt-3 border-t border-gray-50 text-xs text-emerald-600 font-medium">
+              <p className="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500 font-medium">
                 Dari total {userTaskData.allMyTasks.length} penugasan kamu
               </p>
             </div>
 
-            <div className="group bg-white rounded-2xl p-6 border border-gray-100 shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg">
+            <div className="group bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-blue-200">
               <div className="flex justify-between items-start">
                 <div>
                   <p className="text-4xl font-extrabold text-blue-600 tracking-tight">
@@ -762,16 +820,18 @@ export default function DashboardPage() {
                   </p>
                   <p className="text-slate-600 text-sm font-semibold mt-1">Tamu Kantor Hari Ini</p>
                 </div>
-                <span className="text-2xl bg-blue-50 p-2.5 rounded-xl">📅</span>
+                <span className="bg-blue-50 text-blue-600 p-2.5 rounded-xl">
+                  <CalendarIcon className="w-5 h-5" />
+                </span>
               </div>
-              <p className="mt-4 pt-3 border-t border-gray-50 text-xs text-slate-400 font-medium">
+              <p className="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500 font-medium">
                 Total akumulasi: {stats.totalKunjungan} kunjungan
               </p>
             </div>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
-            <div className="group bg-[#0f172a] text-white rounded-2xl p-6 shadow-md transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl hover:shadow-slate-900/20 relative overflow-hidden">
+            <div className="group bg-[#0f172a] text-white rounded-2xl p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 relative overflow-hidden">
               <div className="absolute -right-4 -top-4 w-24 h-24 bg-blue-500/10 rounded-full transition-transform duration-500 group-hover:scale-150" />
               <div className="flex justify-between items-start relative z-10">
                 <div>
@@ -780,8 +840,8 @@ export default function DashboardPage() {
                   </p>
                   <p className="text-slate-300 text-sm font-medium mt-1">Total Kunjungan</p>
                 </div>
-                <span className="text-2xl bg-slate-800 p-2.5 rounded-xl transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6">
-                  👥
+                <span className="bg-slate-800 text-blue-400 p-2.5 rounded-xl">
+                  <UsersIcon className="w-5 h-5" />
                 </span>
               </div>
               <div className="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between text-xs text-blue-300 font-medium relative z-10">
@@ -790,7 +850,7 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            <div className="group bg-white rounded-2xl p-6 border border-gray-100 shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg hover:border-blue-100 relative overflow-hidden">
+            <div className="group bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-blue-200">
               <div className="flex justify-between items-start">
                 <div>
                   <p className="text-4xl font-extrabold text-blue-600 tracking-tight">
@@ -798,11 +858,11 @@ export default function DashboardPage() {
                   </p>
                   <p className="text-slate-600 text-sm font-semibold mt-1">Hari Ini</p>
                 </div>
-                <span className="text-2xl bg-blue-50 p-2.5 rounded-xl transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6">
-                  📅
+                <span className="bg-blue-50 text-blue-600 p-2.5 rounded-xl">
+                  <CalendarIcon className="w-5 h-5" />
                 </span>
               </div>
-              <p className="mt-4 pt-3 border-t border-gray-50 text-xs text-slate-400 font-medium">
+              <p className="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500 font-medium">
                 {new Date().toLocaleDateString('id-ID', {
                   weekday: 'long',
                   day: 'numeric',
@@ -815,18 +875,20 @@ export default function DashboardPage() {
             {isPimpinan ? (
               <Link
                 href="/dashboard/kunjungan"
-                className="group bg-white rounded-2xl p-6 border border-gray-100 shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg hover:border-purple-200 active:scale-[0.99] block"
+                className="group bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-blue-200 block"
               >
                 <div className="flex justify-between items-start">
                   <div>
-                    <p className="text-4xl font-extrabold text-purple-600 tracking-tight">
+                    <p className="text-4xl font-extrabold text-blue-600 tracking-tight">
                       {loading ? '...' : pimpinanApprovalQueue.length}
                     </p>
                     <p className="text-slate-600 text-sm font-semibold mt-1">Perlu Approval</p>
                   </div>
-                  <span className="text-2xl bg-purple-50 p-2.5 rounded-xl">🎖️</span>
+                  <span className="bg-blue-50 text-blue-600 p-2.5 rounded-xl">
+                    <AwardIcon className="w-5 h-5" />
+                  </span>
                 </div>
-                <p className="mt-4 pt-3 border-t border-gray-50 text-xs text-purple-600 font-semibold flex items-center justify-between">
+                <p className="mt-4 pt-3 border-t border-slate-100 text-xs text-blue-600 font-semibold flex items-center justify-between">
                   <span>Notulen siap ditinjau</span>
                   <span>→</span>
                 </p>
@@ -834,44 +896,43 @@ export default function DashboardPage() {
             ) : (
               <Link
                 href="/dashboard/kunjungan"
-                className="group bg-white rounded-2xl p-6 border border-gray-100 shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg hover:border-amber-200 active:scale-[0.99] block"
+                className="group bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-blue-200 block"
               >
                 <div className="flex justify-between items-start">
                   <div>
-                    <p className="text-4xl font-extrabold text-amber-500 tracking-tight">
+                    <p className="text-4xl font-extrabold text-slate-800 tracking-tight">
                       {loading ? '...' : stats.menungguSurat}
                     </p>
                     <p className="text-slate-600 text-sm font-semibold mt-1">Menunggu Surat</p>
                   </div>
-                  <span className="text-2xl bg-amber-50 p-2.5 rounded-xl transition-transform duration-300 group-hover:scale-110 group-hover:rotate-12">
-                    ⏳
+                  <span className="bg-slate-100 text-slate-700 p-2.5 rounded-xl">
+                    <ClockIcon className="w-5 h-5" />
                   </span>
                 </div>
-                <p className="mt-4 pt-3 border-t border-gray-50 text-xs text-amber-600 font-semibold flex items-center justify-between">
+                <p className="mt-4 pt-3 border-t border-slate-100 text-xs text-blue-600 font-semibold flex items-center justify-between">
                   <span>Status mepet / tanpa surat</span>
                   <span className="transition-transform duration-200 group-hover:translate-x-1">
-                    
-                    
+                    →
                   </span>
                 </p>
               </Link>
             )}
 
-            <div className="group bg-white rounded-2xl p-6 border border-gray-100 shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg hover:border-emerald-200">
+            <div className="group bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-blue-200">
               <div className="flex justify-between items-start">
                 <div>
-                  <p className="text-4xl font-extrabold text-emerald-600 tracking-tight">
+                  <p className="text-4xl font-extrabold text-slate-800 tracking-tight">
                     {loading ? '...' : isPimpinan ? stats.selesaiTotal : stats.suratSelesai}
                   </p>
                   <p className="text-slate-600 text-sm font-semibold mt-1">
                     {isPimpinan ? 'Sesi Selesai' : 'Surat Selesai'}
                   </p>
                 </div>
-                <span className="text-2xl bg-emerald-50 p-2.5 rounded-xl transition-transform duration-300 group-hover:scale-110">
-                  ✅
+                <span className="bg-blue-50 text-blue-600 p-2.5 rounded-xl">
+                  <CheckCircleIcon className="w-5 h-5" />
                 </span>
               </div>
-              <p className="mt-4 pt-3 border-t border-gray-50 text-xs text-emerald-600 font-medium">
+              <p className="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500 font-medium">
                 {stats.totalKunjungan > 0
                   ? `${Math.round(
                       ((isPimpinan ? stats.selesaiTotal : stats.suratSelesai) /
@@ -884,9 +945,9 @@ export default function DashboardPage() {
           </div>
         )}
 
-        {/* Row 2: Tren Kunjungan + Proporsi Topik (Data Analitik Bersama) */}
+        {/* Row 2: Tren Kunjungan + Proporsi Topik */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 bg-white rounded-2xl p-6 border border-gray-100 shadow-sm transition-all duration-300 hover:shadow-md">
+          <div className="lg:col-span-2 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
               <div>
                 <h2 className="text-lg font-bold text-slate-800">Tren Kunjungan</h2>
@@ -902,7 +963,7 @@ export default function DashboardPage() {
                     onClick={() => setTrendRange(days)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all duration-200 active:scale-95 cursor-pointer ${
                       trendRange === days
-                        ? 'bg-white text-blue-600 shadow-sm'
+                        ? 'bg-white text-blue-600 shadow-xs'
                         : 'text-slate-500 hover:text-slate-800'
                     }`}
                   >
@@ -917,7 +978,7 @@ export default function DashboardPage() {
                 <AreaChart data={trendData} margin={{ top: 10, right: 12, left: -20, bottom: 0 }}>
                   <defs>
                     <linearGradient id="colorKunjungan" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#2563eb" stopOpacity={0.28} />
+                      <stop offset="5%" stopColor="#2563eb" stopOpacity={0.25} />
                       <stop offset="95%" stopColor="#2563eb" stopOpacity={0.0} />
                     </linearGradient>
                   </defs>
@@ -958,7 +1019,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm transition-all duration-300 hover:shadow-md flex flex-col">
+          <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs flex flex-col">
             <div className="mb-2">
               <h2 className="text-lg font-bold text-slate-800">Topik Kunjungan</h2>
               <p className="text-xs text-slate-400">Sebaran layanan yang paling diminati</p>
@@ -1030,27 +1091,28 @@ export default function DashboardPage() {
         {/* Row 3: Tindak Lanjut Surat (Admin) + Instansi Teraktif */}
         <div className={`grid grid-cols-1 ${isAdmin ? 'lg:grid-cols-3' : 'lg:grid-cols-1'} gap-6`}>
           {isAdmin && (
-            <div className="lg:col-span-2 bg-white rounded-2xl p-6 border border-gray-100 shadow-sm transition-all duration-300 hover:shadow-md">
+            <div className="lg:col-span-2 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs">
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-                    <span>📄</span> Perlu Tindak Lanjut Nomor Surat
+                    <FileTextIcon className="w-5 h-5 text-blue-600" />
+                    Perlu Tindak Lanjut Nomor Surat
                   </h2>
                   <p className="text-xs text-slate-400">
                     Daftar kunjungan berstatus mepet atau belum melampirkan nomor surat
                   </p>
                 </div>
                 {pendingSuratList.length > 0 && (
-                  <span className="bg-amber-100 text-amber-700 text-xs font-bold px-3 py-1 rounded-full">
+                  <span className="bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold px-3 py-1 rounded-full">
                     {stats.menungguSurat} Pending
                   </span>
                 )}
               </div>
 
               {pendingSuratList.length === 0 ? (
-                <div className="bg-emerald-50/60 border border-emerald-100 rounded-xl p-6 text-center">
-                  <p className="text-emerald-700 font-semibold text-sm">
-                    🎉 Semua berkas surat kunjungan sudah lengkap!
+                <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-6 text-center">
+                  <p className="text-slate-700 font-semibold text-sm">
+                    Semua berkas surat kunjungan sudah lengkap
                   </p>
                 </div>
               ) : (
@@ -1058,14 +1120,14 @@ export default function DashboardPage() {
                   {pendingSuratList.map((item) => (
                     <div
                       key={item.id}
-                      className="group flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50/80 hover:bg-blue-50/50 border border-slate-100 hover:border-blue-200 transition-all duration-200"
+                      className="group flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50/80 hover:bg-blue-50/40 border border-slate-200/70 hover:border-blue-200 transition-all duration-200"
                     >
                       <div className="flex items-start sm:items-center gap-3 min-w-0">
                         <span
                           className={`px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase shrink-0 border ${
                             item.status_surat === 'mepet'
-                              ? 'bg-amber-50 text-amber-700 border-amber-200'
-                              : 'bg-rose-50 text-rose-700 border-rose-200'
+                              ? 'bg-blue-50 text-blue-700 border-blue-200'
+                              : 'bg-slate-200/80 text-slate-700 border-slate-300'
                           }`}
                         >
                           {item.status_surat}
@@ -1086,7 +1148,7 @@ export default function DashboardPage() {
 
                       <Link
                         href={`/dashboard/kunjungan/${item.id}`}
-                        className="inline-flex items-center justify-center gap-1.5 bg-white hover:bg-blue-600 text-blue-600 hover:text-white border border-blue-200 px-3.5 py-2 rounded-lg text-xs font-bold transition-all duration-200 active:scale-95 shadow-sm shrink-0"
+                        className="inline-flex items-center justify-center gap-1.5 bg-white hover:bg-blue-600 text-blue-600 hover:text-white border border-slate-200 hover:border-blue-600 px-3.5 py-2 rounded-lg text-xs font-bold transition-all duration-200 active:scale-95 shrink-0"
                       >
                         Input Surat
                         <span className="transition-transform duration-200 group-hover:translate-x-1">
@@ -1100,7 +1162,7 @@ export default function DashboardPage() {
             </div>
           )}
 
-          <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm transition-all duration-300 hover:shadow-md">
+          <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs">
             <div className="mb-4">
               <h2 className="text-lg font-bold text-slate-800">Instansi Teraktif</h2>
               <p className="text-xs text-slate-400">5 lembaga dengan kunjungan terbanyak</p>
@@ -1116,14 +1178,20 @@ export default function DashboardPage() {
                     className="group flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 hover:bg-slate-100/80 transition-all duration-200"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="w-7 h-7 rounded-lg bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110">
+                      <span
+                        className={`w-7 h-7 rounded-lg font-bold text-xs flex items-center justify-center shrink-0 ${
+                          idx === 0
+                            ? 'bg-slate-900 text-white'
+                            : 'bg-blue-50 text-blue-700 border border-blue-100'
+                        }`}
+                      >
                         {idx + 1}
                       </span>
                       <p className="text-xs sm:text-sm font-semibold text-slate-700 line-clamp-2 leading-snug">
                         {inst.nama}
                       </p>
                     </div>
-                    <span className="bg-white border border-gray-200 text-slate-800 font-bold text-xs px-2.5 py-1 rounded-lg shadow-xs shrink-0">
+                    <span className="bg-white border border-slate-200 text-slate-800 font-bold text-xs px-2.5 py-1 rounded-lg shrink-0">
                       {inst.jumlah}
                     </span>
                   </div>
@@ -1133,8 +1201,8 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Row 4: Ringkasan Tabel Kunjungan Terbaru (Linked ke detail masing-masing) */}
-        <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm transition-all duration-300 hover:shadow-md">
+        {/* Row 4: Ringkasan Tabel Kunjungan Terbaru */}
+        <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="text-lg font-bold text-slate-800">
@@ -1155,9 +1223,9 @@ export default function DashboardPage() {
             </Link>
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-gray-100">
-            <table className="w-full text-left text-sm text-gray-600">
-              <thead className="bg-slate-50 text-slate-700 uppercase font-bold text-xs tracking-wider border-b border-gray-100">
+          <div className="overflow-x-auto rounded-xl border border-slate-100">
+            <table className="w-full text-left text-sm text-slate-600">
+              <thead className="bg-slate-50 text-slate-700 uppercase font-bold text-xs tracking-wider border-b border-slate-100">
                 <tr>
                   <th className="px-5 py-3.5">Waktu</th>
                   <th className="px-5 py-3.5">Nama Tamu</th>
@@ -1167,16 +1235,16 @@ export default function DashboardPage() {
                   <th className="px-5 py-3.5 text-center">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-50">
+              <tbody className="divide-y divide-slate-100">
                 {loading ? (
                   <tr>
-                    <td colSpan={6} className="text-center py-8 text-gray-400">
+                    <td colSpan={6} className="text-center py-8 text-slate-400">
                       Memuat aktivitas terbaru...
                     </td>
                   </tr>
                 ) : recentKunjungan.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="text-center py-8 text-gray-400">
+                    <td colSpan={6} className="text-center py-8 text-slate-400">
                       Belum ada data kunjungan.
                     </td>
                   </tr>
@@ -1187,7 +1255,7 @@ export default function DashboardPage() {
                     return (
                       <tr
                         key={item.id}
-                        className="hover:bg-blue-50/40 transition-colors duration-200 group"
+                        className="hover:bg-blue-50/30 transition-colors duration-200 group"
                       >
                         <td className="px-5 py-3.5 text-xs font-medium text-slate-500 whitespace-nowrap">
                           {new Date(item.waktu_kunjungan).toLocaleString('id-ID', {
@@ -1209,21 +1277,21 @@ export default function DashboardPage() {
                               {nomorSurat}
                             </span>
                           ) : (
-                            <span className="text-gray-400 text-xs">-</span>
+                            <span className="text-slate-400 text-xs">-</span>
                           )}
                         </td>
                         <td className="px-5 py-3.5">
                           <span
                             className={`px-2.5 py-1 rounded-lg text-xs font-bold uppercase tracking-wide border ${
                               proses === 'SELESAI'
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-100'
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                                 : proses === 'MENUNGGU_APPROVAL'
-                                ? 'bg-purple-50 text-purple-700 border-purple-100'
+                                ? 'bg-slate-900 text-white border-slate-800'
                                 : proses === 'DITUGASKAN'
-                                ? 'bg-blue-50 text-blue-700 border-blue-100'
+                                ? 'bg-blue-50 text-blue-700 border-blue-200'
                                 : proses === 'DITOLAK'
-                                ? 'bg-rose-50 text-rose-700 border-rose-100'
-                                : 'bg-amber-50 text-amber-700 border-amber-100'
+                                ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                : 'bg-slate-100 text-slate-700 border-slate-200'
                             }`}
                           >
                             {proses.replace(/_/g, ' ')}
@@ -1232,7 +1300,7 @@ export default function DashboardPage() {
                         <td className="px-5 py-3.5 text-center">
                           <Link
                             href={`/dashboard/kunjungan/${item.id}`}
-                            className="inline-flex items-center justify-center bg-white border border-blue-100 text-blue-600 hover:bg-blue-600 hover:text-white px-3.5 py-1.5 rounded-lg font-bold text-xs transition-all duration-200 active:scale-95 shadow-xs"
+                            className="inline-flex items-center justify-center bg-white border border-slate-200 text-blue-600 hover:bg-blue-600 hover:text-white hover:border-blue-600 px-3.5 py-1.5 rounded-lg font-bold text-xs transition-all duration-200 active:scale-95"
                           >
                             Detail →
                           </Link>
@@ -1255,7 +1323,7 @@ export default function DashboardPage() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-gray-100 text-center transform transition-all duration-300 scale-100"
+            className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 text-center transform transition-all duration-300 scale-100"
           >
             <div className="flex items-center justify-between mb-4">
               <span className="text-xs font-bold uppercase tracking-wider text-blue-600 bg-blue-50 px-3 py-1 rounded-full">
@@ -1263,7 +1331,7 @@ export default function DashboardPage() {
               </span>
               <button
                 onClick={() => setShowQrModal(false)}
-                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-600 flex items-center justify-center font-bold transition-all active:scale-90 cursor-pointer"
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold transition-all active:scale-90 cursor-pointer"
               >
                 ✕
               </button>
@@ -1291,11 +1359,21 @@ export default function DashboardPage() {
                 onClick={handleCopyFormLink}
                 className={`w-full py-3 px-4 rounded-xl font-bold text-sm transition-all duration-200 active:scale-95 flex items-center justify-center gap-2 cursor-pointer ${
                   copiedLink
-                    ? 'bg-emerald-500 text-white shadow-md shadow-emerald-200'
-                    : 'bg-blue-600 hover:bg-blue-700 text-white shadow-md shadow-blue-200'
+                    ? 'bg-slate-900 text-white'
+                    : 'bg-blue-600 hover:bg-blue-700 text-white'
                 }`}
               >
-                {copiedLink ? '✅ Tautan Form Tersalin!' : '📋 Salin Tautan Formulir'}
+                {copiedLink ? (
+                  <>
+                    <CheckIcon className="w-4 h-4" />
+                    Tautan Form Tersalin!
+                  </>
+                ) : (
+                  <>
+                    <CopyIcon className="w-4 h-4" />
+                    Salin Tautan Formulir
+                  </>
+                )}
               </button>
 
               <Link

@@ -3,8 +3,7 @@
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
-import LoggedInUserCard from '@/components/LoggedInUserCard';
+import Sidebar from '@/components/Sidebar';
 import {
   getAllUsersAction,
   updateUserProfileAction,
@@ -159,11 +158,6 @@ export default function ManajemenUsersPage() {
     checkAdminAndLoad();
   }, [router]);
 
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-    router.push('/login');
-  };
-
   const handleQuickApprove = async (userId: string) => {
     const chosenRole = pendingRoleSelection[userId] || 'USER';
     const res = await updateUserProfileAction(userId, {
@@ -307,13 +301,6 @@ export default function ManajemenUsersPage() {
     [users]
   );
 
-  const pendingResetCount = useMemo(
-    () => resetRequests.filter((r) => r.status === 'PENDING').length,
-    [resetRequests]
-  );
-
-  const totalBadgeCount = pendingCount + pendingResetCount;
-
   const filteredUsers = useMemo(() => {
     return users.filter((u) => {
       const matchTab = activeTab === 'ALL' || u.status_akun === activeTab;
@@ -328,65 +315,8 @@ export default function ManajemenUsersPage() {
 
   return (
     <div className="flex h-screen bg-gray-50 font-sans selection:bg-blue-200 overflow-hidden">
-      {/* Sidebar */}
-      <aside className="w-64 bg-[#1e293b] text-white flex flex-col shadow-2xl z-20 shrink-0">
-        <div className="p-6 flex items-center gap-3 border-b border-gray-700/50">
-          <img
-            src="/anri.png"
-            alt="Logo ANRI"
-            className="w-12 h-12 object-contain bg-white rounded-lg p-1 shadow-sm"
-          />
-          <div>
-            <h2 className="font-bold text-sm tracking-wide">Arsip Nasional</h2>
-            <p className="text-xs text-gray-400">Republik Indonesia</p>
-          </div>
-        </div>
-
-        <nav className="flex-1 p-4 space-y-2">
-          <Link
-            href="/dashboard"
-            className="flex items-center gap-3 hover:bg-slate-700/80 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 text-gray-300 hover:text-white hover:translate-x-1"
-          >
-            <span>🏠</span> Home
-          </Link>
-          <Link
-            href="/dashboard/kunjungan"
-            className="flex items-center gap-3 hover:bg-slate-700/80 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 text-gray-300 hover:text-white hover:translate-x-1"
-          >
-            <span>👥</span> Kunjungan
-          </Link>
-          <Link
-            href="/dashboard/users"
-            className="flex items-center justify-between bg-blue-600/20 text-blue-400 px-4 py-3 rounded-xl text-sm font-semibold shadow-inner border border-blue-500/20 transition-all duration-200"
-          >
-            <span className="flex items-center gap-3">
-              <span>🛡️</span> Manajemen User
-            </span>
-            {totalBadgeCount > 0 && (
-              <span className="bg-amber-500 text-slate-900 text-xs font-extrabold px-2 py-0.5 rounded-full">
-                {totalBadgeCount}
-              </span>
-            )}
-          </Link>
-          <Link
-            href="/dashboard/master"
-            className="flex items-center gap-3 hover:bg-slate-700/80 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 text-gray-300 hover:text-white hover:translate-x-1"
-          >
-            <span>📂</span> Master Data
-          </Link>
-        </nav>
-
-        <LoggedInUserCard />
-
-        <div className="p-4 border-t border-gray-700/50">
-          <button
-            onClick={handleLogout}
-            className="w-full flex items-center justify-center gap-3 bg-slate-800 hover:bg-red-500 text-gray-300 hover:text-white px-4 py-3 rounded-xl text-sm font-medium transition-all duration-300 active:scale-95 cursor-pointer"
-          >
-            <span>🚪</span> Keluar
-          </button>
-        </div>
-      </aside>
+      {/* Sidebar Terpusat */}
+      <Sidebar />
 
       {/* Main Content */}
       <main className="flex-1 p-6 lg:p-8 overflow-y-auto space-y-6">
